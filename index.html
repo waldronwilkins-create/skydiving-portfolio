@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>10,000 M — Interactive Skydiving Portfolio</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Manrope:wght@500;700&family=Noto+Sans+SC:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+    <script type="module" crossorigin src="./app-AybThf1z.js"></script>
+    <link rel="stylesheet" crossorigin href="./asset-index-BoQJXjm2.css">
+  </head>
+  <body>
+    <!-- 滚轮下落虚拟高度长轨（解锁后启用，920vh 对应 10,000 M -> 0 M） -->
+    <div id="scroll-track" aria-hidden="true"></div>
+
+    <!-- 固定全屏 3D 赛璐璐渲染画布 -->
+    <div id="stage-wrap" aria-hidden="true">
+      <canvas id="stage-canvas"></canvas>
+    </div>
+
+    <!-- 舱门缝白光转场层（0.3s 门缝透光演出） -->
+    <div id="door-seam-flash" aria-hidden="true"></div>
+
+    <!-- 右上角常驻航空仪表栏 -->
+    <header class="top-bar" aria-label="全局控制">
+      <div class="top-brand">
+        <span class="brand-code">DROP 10,000M</span>
+        <span class="brand-sep"></span>
+        <span class="brand-name" id="brand-profile-name">CABIN READY</span>
+      </div>
+
+      <div class="top-actions">
+        <button
+          type="button"
+          id="btn-replay-knob"
+          class="inst-btn is-hidden"
+          title="返回舱门旋钮页重测手感"
+        >
+          <span>重拧舱门</span>
+        </button>
+
+        <button
+          type="button"
+          id="btn-mute"
+          class="inst-btn"
+          aria-pressed="false"
+          aria-label="切换静音"
+          title="静音开关"
+        >
+          <svg
+            class="icon-svg"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M11 5L6 9H3v6h3l5 4V5z" />
+            <path id="icon-sound-wave-1" d="M15.5 8.5a5 5 0 0 1 0 7" />
+            <path id="icon-sound-wave-2" d="M18.8 5.8a9 9 0 0 1 0 12.4" />
+            <path id="icon-sound-mute" class="is-hidden" d="M16 9l6 6M22 9l-6 6" />
+          </svg>
+          <span id="mute-label">AUDIO ON</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- M1 舱门旋钮加载 / 解锁页（纯平面色阶 SVG + 物理弹簧，零 Three.js 依赖） -->
+    <section id="cabin-loader" aria-label="舱门解锁加载页">
+      <div class="cabin-ambient-alert" id="cabin-ambient-alert" aria-hidden="true"></div>
+      <div class="cabin-bulkhead" aria-hidden="true">
+        <div class="bulkhead-seam"></div>
+      </div>
+
+      <div class="cabin-center">
+        <div class="cabin-header">
+          <p class="cabin-code">CABIN DOOR LATCH · ALT 10,000 M</p>
+          <h1 class="cabin-title">顺时针旋拧舱门把手</h1>
+          <p class="cabin-subtitle" id="knob-instruction">
+            拖动旋钮、滚动滚轮或按方向键旋转 270° 开启万米舱门
+          </p>
+        </div>
+
+        <div
+          class="knob-stage"
+          id="knob-stage"
+          tabindex="0"
+          role="slider"
+          aria-label="舱门解锁旋钮"
+          aria-valuemin="0"
+          aria-valuemax="270"
+          aria-valuenow="0"
+        ></div>
+
+        <div class="cabin-telemetry">
+          <div class="telemetry-row">
+            <div class="telemetry-cell">
+              <span class="telemetry-label">LATCH ANGLE</span>
+              <span class="telemetry-val" id="knob-angle-readout">000° / 270°</span>
+            </div>
+            <div class="telemetry-divider"></div>
+            <div class="telemetry-cell">
+              <span class="telemetry-label">DETENT LOCKS</span>
+              <span class="telemetry-val" id="knob-step-readout">0 / 6</span>
+            </div>
+            <div class="telemetry-divider"></div>
+            <div class="telemetry-cell">
+              <span class="telemetry-label">CABIN PRESS</span>
+              <span class="telemetry-val" id="knob-load-readout">100%</span>
+            </div>
+          </div>
+
+          <div class="pressure-alert" id="knob-cap-banner" aria-live="polite">
+            <span class="pressure-dot"></span>
+            <span id="knob-cap-text">舱压平衡中 0%</span>
+          </div>
+          <p class="pressure-wait-hint" id="knob-wait-hint">
+            舱外高空资源同步中，平衡完成后即可继续拧至终点
+          </p>
+        </div>
+
+        <div class="cabin-footer-controls">
+          <button type="button" id="btn-quick-enter" class="signal-btn is-hidden">
+            快速进入万米机舱口
+          </button>
+          <button type="button" id="btn-sim-3g" class="ghost-link-btn">
+            模拟弱网加载顶住 (Fast 3G)
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 10,000 M -> 0 M 第一人称跳伞 HUD 叠加层 -->
+    <main id="hud-overlay" class="hud-overlay is-hidden" aria-label="高空第一人称跳伞仪表">
+      <!-- 起跳机舱门口人物抬头铭牌（下坠至 8,600 M 后自动淡出让出全景） -->
+      <div class="jump-banner" id="jump-banner">
+        <p class="jump-en" id="hud-name-en">YOUR NAME</p>
+        <p class="jump-role" id="hud-role-title">求职意向 / 一句话定位</p>
+        <p class="jump-cue">滚动鼠标滚轮控制下落高度 · 移动鼠标自由环顾</p>
+      </div>
+
+      <!-- 舱门起点滚轮引导提示 -->
+      <div class="scroll-dive-cue" id="scroll-dive-cue">
+        <span class="cue-dot"></span>
+        <span>向下滚动滚轮 · 从 10,000 M 跃出机舱</span>
+      </div>
+
+      <!-- 0 M 沙滩落地标题卡（致敬 10_title.jpg） -->
+      <section class="landing-banner" id="landing-banner" aria-label="着陆标题卡">
+        <h2 class="landing-title-en" id="landing-name-en">YOUR NAME</h2>
+        <p class="landing-tagline" id="landing-tagline">10,000 METERS · ONE TAKE</p>
+        <button type="button" id="btn-restart-dive" class="signal-btn">
+          回到 10,000 M 再次跳伞
+        </button>
+      </section>
+
+      <!-- 左下角公制高度与速度仪表（10,000 M -> 0 M / KM/H） -->
+      <aside class="altimeter-hud" aria-label="公制高度与速度仪表">
+        <div class="alt-primary">
+          <span class="alt-number" id="hud-altitude">10,000</span>
+          <span class="alt-unit">M</span>
+        </div>
+        <div class="alt-secondary">
+          <span id="hud-speed">0</span>
+          <span>KM/H</span>
+          <span class="alt-sep">·</span>
+          <span id="hud-stage-tag">CABIN DOOR</span>
+        </div>
+      </aside>
+
+      <!-- 右侧垂直万米高度标尺（实时显示下落高度位置，点击任意刻度可平滑飞抵该高度） -->
+      <aside class="alt-ruler" aria-label="垂直万米高度标尺">
+        <div class="ruler-track-wrap">
+          <div class="ruler-track">
+            <div class="ruler-fill" id="alt-ruler-fill"></div>
+          </div>
+          <div class="ruler-caret" id="alt-ruler-caret">
+            <span class="ruler-caret-val" id="alt-ruler-caret-val">10,000 M</span>
+          </div>
+        </div>
+
+        <div class="ruler-ticks">
+          <button type="button" class="ruler-tick is-current" data-alt-jump="10000">10,000 M</button>
+          <button type="button" class="ruler-tick" data-alt-jump="8000">8,000 M</button>
+          <button type="button" class="ruler-tick" data-alt-jump="6000">6,000 M</button>
+          <button type="button" class="ruler-tick" data-alt-jump="4000">4,000 M</button>
+          <button type="button" class="ruler-tick" data-alt-jump="2000">2,000 M</button>
+          <button type="button" class="ruler-tick" data-alt-jump="0">0 M</button>
+        </div>
+      </aside>
+    </main>
+
+  </body>
+</html>

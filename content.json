@@ -1,0 +1,54 @@
+{
+  "profile": {
+    "name": "你的名字",
+    "nameEn": "YOUR NAME",
+    "title": "求职意向 / 一句话定位",
+    "tagline": "一句个人签名（落地标题卡使用）",
+    "avatar": ""
+  },
+  "internships": [
+    {
+      "company": "公司名称",
+      "role": "岗位名称",
+      "period": "2025.07 – 2025.09",
+      "location": "城市",
+      "highlights": [
+        "成果一（尽量带数字）",
+        "成果二",
+        "成果三"
+      ],
+      "tags": ["技能A", "技能B"]
+    },
+    {
+      "company": "公司名称",
+      "role": "岗位名称",
+      "period": "2025.01 – 2025.03",
+      "location": "城市",
+      "highlights": ["成果一", "成果二"],
+      "tags": ["技能C"]
+    }
+  ],
+  "videos": [
+    {
+      "title": "视频一标题",
+      "desc": "一句话说明（你在其中负责什么）",
+      "preview": "assets/video/v1_preview.mp4",
+      "full": "assets/video/v1_full.mp4",
+      "poster": "assets/video/v1_poster.jpg"
+    },
+    {
+      "title": "视频二标题",
+      "desc": "一句话说明",
+      "preview": "assets/video/v2_preview.mp4",
+      "full": "assets/video/v2_full.mp4",
+      "poster": "assets/video/v2_poster.jpg"
+    }
+  ],
+  "contact": {
+    "email": "you@example.com",
+    "phone": "",
+    "wechat": "",
+    "github": "",
+    "resumePdf": "assets/resume.pdf"
+  }
+}
